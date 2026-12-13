@@ -1,0 +1,4343 @@
+{
+  "info": {
+    "name": "Marina Tower API",
+    "description": "Every endpoint of the Marina Tower service, with a saved example response for each.\n\n1. Import this collection and the 'Marina Tower local' environment.\n2. Set apiKey (the API_KEY from .env) in the environment.\n3. Run ./simulator/simulate.sh first so alarms and work orders exist.\n4. Run the folders top to bottom: create requests save their ids for the next requests.\n\nWork order actions send X-User-Id (2 = Facility Admin, 4 = Ravi).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-API-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{apiKey}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Fresh device times for every request, so ingest examples are never 'late'.",
+          "const now = new Date();",
+          "pm.collectionVariables.set('nowEpochSeconds', Math.floor(now.getTime() / 1000));",
+          "pm.collectionVariables.set('nowIsoUtc', now.toISOString().replace(/\\.\\d{3}Z$/, 'Z'));",
+          "const gulf = new Date(now.getTime() + 4 * 3600 * 1000).toISOString();",
+          "pm.collectionVariables.set('nowGulf', gulf.slice(0, 10) + ' ' + gulf.slice(11, 19));",
+          "pm.collectionVariables.set('fromMillis', now.getTime() - 3600 * 1000);",
+          "pm.collectionVariables.set('toMillis', now.getTime() + 60 * 1000);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "apiKey",
+      "value": "set-me"
+    },
+    {
+      "key": "alarmId",
+      "value": "1"
+    },
+    {
+      "key": "workOrderId",
+      "value": "1"
+    },
+    {
+      "key": "manualWorkOrderId",
+      "value": "4"
+    },
+    {
+      "key": "ruleId",
+      "value": "6"
+    },
+    {
+      "key": "assetTypeId",
+      "value": ""
+    },
+    {
+      "key": "assetId",
+      "value": "6"
+    },
+    {
+      "key": "buildingId",
+      "value": "2"
+    },
+    {
+      "key": "floorId",
+      "value": "4"
+    },
+    {
+      "key": "roomId",
+      "value": "5"
+    },
+    {
+      "key": "userId",
+      "value": "5"
+    },
+    {
+      "key": "nowEpochSeconds",
+      "value": ""
+    },
+    {
+      "key": "nowIsoUtc",
+      "value": ""
+    },
+    {
+      "key": "nowGulf",
+      "value": ""
+    },
+    {
+      "key": "fromMillis",
+      "value": ""
+    },
+    {
+      "key": "toMillis",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Ingest",
+      "item": [
+        {
+          "name": "Temperature sensor (JSON, epoch seconds)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ingest/temperature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingest",
+                "temperature"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"devId\": \"TMP-102\",\n  \"ts\": {{nowEpochSeconds}},\n  \"t\": 23.8,\n  \"bat\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/ingest/temperature",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ingest",
+                    "temperature"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"devId\": \"TMP-102\",\n  \"ts\": {{nowEpochSeconds}},\n  \"t\": 23.8,\n  \"bat\": 90\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"deviceIds\": [\n    \"TMP-102\"\n  ],\n  \"deviceType\": \"temperature\",\n  \"stored\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "Leak sensor (text, UTC ISO time)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ingest/leak",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingest",
+                "leak"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "LEAK-201|{{nowIsoUtc}}|1|3.6V"
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/ingest/leak",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ingest",
+                    "leak"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "LEAK-201|{{nowIsoUtc}}|1|3.6V"
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"deviceIds\": [\n    \"LEAK-201\"\n  ],\n  \"deviceType\": \"leak\",\n  \"stored\": 2\n}"
+            }
+          ]
+        },
+        {
+          "name": "FCU controller (JSON, hex payload, Gulf time)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ingest/fcu",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingest",
+                "fcu"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serial\": \"FCU-301\",\n  \"time\": \"{{nowGulf}}\",\n  \"data\": \"01001A\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/ingest/fcu",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ingest",
+                    "fcu"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"serial\": \"FCU-301\",\n  \"time\": \"{{nowGulf}}\",\n  \"data\": \"01001A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"deviceIds\": [\n    \"FCU-301\"\n  ],\n  \"deviceType\": \"fcu\",\n  \"stored\": 3\n}"
+            }
+          ]
+        },
+        {
+          "name": "Bad message (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ingest/temperature",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingest",
+                "temperature"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"devId\": \"TMP-101\",\n  \"ts\": {{nowEpochSeconds}},\n  \"t\": \"hot\",\n  \"bat\": 87\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/ingest/temperature",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ingest",
+                    "temperature"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"devId\": \"TMP-101\",\n  \"ts\": {{nowEpochSeconds}},\n  \"t\": \"hot\",\n  \"bat\": 87\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"message\": \"Field 't' must be a number\",\n  \"path\": \"/ingest/temperature\",\n  \"status\": 400,\n  \"timestamp\": \"2026-12-12T20:44:35.169420461Z\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Readings",
+      "item": [
+        {
+          "name": "Readings in a time range (epoch millis)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/1/readings?from={{fromMillis}}&to={{toMillis}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "1",
+                "readings"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{fromMillis}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{toMillis}}"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets/1/readings?from={{fromMillis}}&to={{toMillis}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets",
+                    "1",
+                    "readings"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{fromMillis}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{toMillis}}"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108120000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 31,\n    \"receivedTime\": 1797108274887\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108120000,\n    \"metric\": \"temperature\",\n    \"value\": 30.7,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 30,\n    \"receivedTime\": 1797108274887\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108060000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 29,\n    \"receivedTime\": 1797108274872\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108060000,\n    \"metric\": \"temperature\",\n    \"value\": 30.5,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 28,\n    \"receivedTime\": 1797108274872\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108000000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 27,\n    \"receivedTime\": 1797108274858\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108000000,\n    \"metric\": \"temperature\",\n    \"value\": 30.2,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 26,\n    \"receivedTime\": 1797108274858\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107940000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 25,\n    \"receivedTime\": 1797108274842\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107940000,\n    \"metric\": \"temperature\",\n    \"value\": 29.8,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 24,\n    \"receivedTime\": 1797108274842\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107880000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 23,\n    \"receivedTime\": 1797108274825\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107880000,\n    \"metric\": \"temperature\",\n    \"value\": 29.4,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 22,\n    \"receivedTime\": 1797108274825\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107820000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 21,\n    \"receivedTime\": 1797108274809\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107820000,\n    \"metric\": \"temperature\",\n    \"value\": 29.1,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 20,\n    \"receivedTime\": 1797108274809\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107760000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 19,\n    \"receivedTime\": 1797108274792\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107760000,\n    \"metric\": \"temperature\",\n    \"value\": 28.6,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 18,\n    \"receivedTime\": 1797108274792\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107640000,\n    \"metric\": \"battery\",\n    \"value\": 87.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 2,\n    \"receivedTime\": 1797108274590\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797107640000,\n    \"metric\": \"temperature\",\n    \"value\": 24.5,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 1,\n    \"receivedTime\": 1797108274590\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Latest value of each metric",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/1/latest",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "1",
+                "latest"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets/1/latest",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets",
+                    "1",
+                    "latest"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108120000,\n    \"metric\": \"battery\",\n    \"value\": 86.0,\n    \"unit\": \"%\",\n    \"assetId\": 1,\n    \"id\": 31,\n    \"receivedTime\": 1797108274887\n  },\n  {\n    \"deviceId\": \"TMP-101\",\n    \"ttime\": 1797108120000,\n    \"metric\": \"temperature\",\n    \"value\": 30.7,\n    \"unit\": \"°C\",\n    \"assetId\": 1,\n    \"id\": 30,\n    \"receivedTime\": 1797108274887\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alarms",
+      "item": [
+        {
+          "name": "List active alarms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"alarmId\", pm.response.json()[0].id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/alarms?status=active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alarms"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/alarms?status=active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "alarms"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "active"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"assetId\": 1,\n    \"clearedTime\": -1,\n    \"deviceId\": \"TMP-101\",\n    \"id\": 3,\n    \"message\": \"High temperature on TMP-101: temperature 30.5 °C is above 28 °C for 5 min\",\n    \"raisedTime\": 1797108060000,\n    \"ruleId\": 1,\n    \"ruleName\": \"High temperature\",\n    \"severity\": \"MEDIUM\",\n    \"status\": \"ACTIVE\"\n  },\n  {\n    \"assetId\": 5,\n    \"clearedTime\": -1,\n    \"deviceId\": \"FCU-302\",\n    \"id\": 2,\n    \"message\": \"FCU fault on FCU-302: fault_code 5 is not equal to 0\",\n    \"raisedTime\": 1797107700000,\n    \"ruleId\": 3,\n    \"ruleName\": \"FCU fault\",\n    \"severity\": \"HIGH\",\n    \"status\": \"ACTIVE\"\n  },\n  {\n    \"assetId\": 3,\n    \"clearedTime\": -1,\n    \"deviceId\": \"LEAK-201\",\n    \"id\": 1,\n    \"message\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n    \"raisedTime\": 1797107700000,\n    \"ruleId\": 2,\n    \"ruleName\": \"Water leak\",\n    \"severity\": \"CRITICAL\",\n    \"status\": \"ACTIVE\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get alarm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/alarms/{{alarmId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "alarms",
+                "{{alarmId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/alarms/{{alarmId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "alarms",
+                    "{{alarmId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"assetId\": 1,\n  \"clearedTime\": -1,\n  \"deviceId\": \"TMP-101\",\n  \"id\": 3,\n  \"message\": \"High temperature on TMP-101: temperature 30.5 °C is above 28 °C for 5 min\",\n  \"raisedTime\": 1797108060000,\n  \"ruleId\": 1,\n  \"ruleName\": \"High temperature\",\n  \"severity\": \"MEDIUM\",\n  \"status\": \"ACTIVE\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alarm rules",
+      "item": [
+        {
+          "name": "List rules",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rules",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rules"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"durationMinutes\": 5,\n    \"enabled\": true,\n    \"id\": 1,\n    \"metric\": \"temperature\",\n    \"name\": \"High temperature\",\n    \"operator\": \">\",\n    \"severity\": \"MEDIUM\",\n    \"threshold\": 28.0\n  },\n  {\n    \"durationMinutes\": 0,\n    \"enabled\": true,\n    \"id\": 2,\n    \"metric\": \"leak\",\n    \"name\": \"Water leak\",\n    \"operator\": \"=\",\n    \"severity\": \"CRITICAL\",\n    \"threshold\": 1.0\n  },\n  {\n    \"durationMinutes\": 0,\n    \"enabled\": true,\n    \"id\": 3,\n    \"metric\": \"fault_code\",\n    \"name\": \"FCU fault\",\n    \"operator\": \"!=\",\n    \"severity\": \"HIGH\",\n    \"threshold\": 0.0\n  },\n  {\n    \"durationMinutes\": 0,\n    \"enabled\": true,\n    \"id\": 4,\n    \"metric\": \"battery\",\n    \"name\": \"Low battery\",\n    \"operator\": \"<\",\n    \"severity\": \"LOW\",\n    \"threshold\": 20.0\n  },\n  {\n    \"durationMinutes\": 0,\n    \"enabled\": true,\n    \"id\": 5,\n    \"metric\": \"battery_voltage\",\n    \"name\": \"Low battery voltage\",\n    \"operator\": \"<\",\n    \"severity\": \"LOW\",\n    \"threshold\": 3.0\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rules/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rules/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rules",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"durationMinutes\": 5,\n  \"enabled\": true,\n  \"id\": 1,\n  \"metric\": \"temperature\",\n  \"name\": \"High temperature\",\n  \"operator\": \">\",\n  \"severity\": \"MEDIUM\",\n  \"threshold\": 28.0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"ruleId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"High setpoint\",\n  \"metric\": \"setpoint\",\n  \"operator\": \">\",\n  \"threshold\": 27,\n  \"durationMinutes\": 0,\n  \"severity\": \"LOW\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rules",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rules"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"High setpoint\",\n  \"metric\": \"setpoint\",\n  \"operator\": \">\",\n  \"threshold\": 27,\n  \"durationMinutes\": 0,\n  \"severity\": \"LOW\",\n  \"enabled\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"durationMinutes\": 0,\n  \"enabled\": true,\n  \"id\": 6,\n  \"metric\": \"setpoint\",\n  \"name\": \"High setpoint\",\n  \"operator\": \">\",\n  \"severity\": \"LOW\",\n  \"threshold\": 27.0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update rule",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rules/{{ruleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules",
+                "{{ruleId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"High setpoint\",\n  \"metric\": \"setpoint\",\n  \"operator\": \">=\",\n  \"threshold\": 28,\n  \"durationMinutes\": 10,\n  \"severity\": \"MEDIUM\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rules/{{ruleId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rules",
+                    "{{ruleId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"High setpoint\",\n  \"metric\": \"setpoint\",\n  \"operator\": \">=\",\n  \"threshold\": 28,\n  \"durationMinutes\": 10,\n  \"severity\": \"MEDIUM\",\n  \"enabled\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"durationMinutes\": 10,\n  \"enabled\": true,\n  \"id\": 6,\n  \"metric\": \"setpoint\",\n  \"name\": \"High setpoint\",\n  \"operator\": \">=\",\n  \"severity\": \"MEDIUM\",\n  \"threshold\": 28.0\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete rule (unused)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rules/{{ruleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules",
+                "{{ruleId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rules/{{ruleId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rules",
+                    "{{ruleId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Work orders",
+      "item": [
+        {
+          "name": "List work orders (filters)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"workOrderId\", pm.response.json()[0].id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders?status=OPEN&priority=CRITICAL",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                },
+                {
+                  "key": "priority",
+                  "value": "CRITICAL"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders?status=OPEN&priority=CRITICAL",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "OPEN"
+                    },
+                    {
+                      "key": "priority",
+                      "value": "CRITICAL"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"alarmId\": 1,\n    \"assetId\": 3,\n    \"assignedToId\": -1,\n    \"assignedToName\": null,\n    \"closedById\": -1,\n    \"closedByName\": null,\n    \"closedTime\": -1,\n    \"closingNotes\": null,\n    \"createdById\": 1,\n    \"createdByName\": \"System\",\n    \"createdTime\": 1797108274758,\n    \"description\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n    \"deviceId\": \"LEAK-201\",\n    \"id\": 1,\n    \"location\": \"Marina Tower / Floor 1 / Pantry\",\n    \"priority\": \"CRITICAL\",\n    \"status\": \"OPEN\",\n    \"title\": \"Water leak - LEAK-201\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Create work order by hand",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"manualWorkOrderId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ceiling stain\",\n  \"description\": \"Brown stain near the vent\",\n  \"assetId\": 4,\n  \"priority\": \"LOW\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "2"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Ceiling stain\",\n  \"description\": \"Brown stain near the vent\",\n  \"assetId\": 4,\n  \"priority\": \"LOW\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": -1,\n  \"assetId\": 4,\n  \"assignedToId\": -1,\n  \"assignedToName\": null,\n  \"closedById\": -1,\n  \"closedByName\": null,\n  \"closedTime\": -1,\n  \"closingNotes\": null,\n  \"createdById\": 2,\n  \"createdByName\": \"Facility Admin\",\n  \"createdTime\": 1797108275255,\n  \"description\": \"Brown stain near the vent\",\n  \"deviceId\": \"FCU-301\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created by hand\",\n      \"fromStatus\": null,\n      \"id\": 4,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275255,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 4\n    }\n  ],\n  \"id\": 4,\n  \"location\": \"Marina Tower / Floor 2 / Office 201\",\n  \"priority\": \"LOW\",\n  \"status\": \"OPEN\",\n  \"title\": \"Ceiling stain\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update work order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{manualWorkOrderId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Ceiling stain\",\n  \"description\": \"Brown stain near the vent\",\n  \"priority\": \"HIGH\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "2"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{manualWorkOrderId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Ceiling stain\",\n  \"description\": \"Brown stain near the vent\",\n  \"priority\": \"HIGH\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": -1,\n  \"assetId\": 4,\n  \"assignedToId\": -1,\n  \"assignedToName\": null,\n  \"closedById\": -1,\n  \"closedByName\": null,\n  \"closedTime\": -1,\n  \"closingNotes\": null,\n  \"createdById\": 2,\n  \"createdByName\": \"Facility Admin\",\n  \"createdTime\": 1797108275255,\n  \"description\": \"Brown stain near the vent\",\n  \"deviceId\": \"FCU-301\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created by hand\",\n      \"fromStatus\": null,\n      \"id\": 4,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275255,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 4\n    },\n    {\n      \"action\": \"UPDATED\",\n      \"details\": \"priority: LOW -> HIGH\",\n      \"fromStatus\": null,\n      \"id\": 5,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275261,\n      \"toStatus\": null,\n      \"workOrderId\": 4\n    }\n  ],\n  \"id\": 4,\n  \"location\": \"Marina Tower / Floor 2 / Office 201\",\n  \"priority\": \"HIGH\",\n  \"status\": \"OPEN\",\n  \"title\": \"Ceiling stain\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Assign to technician",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "2"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/assign",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{workOrderId}}",
+                "assign"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"technicianId\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "2"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/assign",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{workOrderId}}",
+                    "assign"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"technicianId\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": 1,\n  \"assetId\": 3,\n  \"assignedToId\": 4,\n  \"assignedToName\": \"Ravi\",\n  \"closedById\": -1,\n  \"closedByName\": null,\n  \"closedTime\": -1,\n  \"closingNotes\": null,\n  \"createdById\": 1,\n  \"createdByName\": \"System\",\n  \"createdTime\": 1797108274758,\n  \"description\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n  \"deviceId\": \"LEAK-201\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created automatically from alarm 1\",\n      \"fromStatus\": null,\n      \"id\": 1,\n      \"performedById\": 1,\n      \"performedByName\": \"System\",\n      \"performedTime\": 1797108274758,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"ASSIGNED\",\n      \"details\": \"Assigned to Ravi (Plumbing)\",\n      \"fromStatus\": \"OPEN\",\n      \"id\": 6,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275266,\n      \"toStatus\": \"ASSIGNED\",\n      \"workOrderId\": 1\n    }\n  ],\n  \"id\": 1,\n  \"location\": \"Marina Tower / Floor 1 / Pantry\",\n  \"priority\": \"CRITICAL\",\n  \"status\": \"ASSIGNED\",\n  \"title\": \"Water leak - LEAK-201\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Start work",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "4"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{workOrderId}}",
+                "start"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "4"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/start",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{workOrderId}}",
+                    "start"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": 1,\n  \"assetId\": 3,\n  \"assignedToId\": 4,\n  \"assignedToName\": \"Ravi\",\n  \"closedById\": -1,\n  \"closedByName\": null,\n  \"closedTime\": -1,\n  \"closingNotes\": null,\n  \"createdById\": 1,\n  \"createdByName\": \"System\",\n  \"createdTime\": 1797108274758,\n  \"description\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n  \"deviceId\": \"LEAK-201\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created automatically from alarm 1\",\n      \"fromStatus\": null,\n      \"id\": 1,\n      \"performedById\": 1,\n      \"performedByName\": \"System\",\n      \"performedTime\": 1797108274758,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"ASSIGNED\",\n      \"details\": \"Assigned to Ravi (Plumbing)\",\n      \"fromStatus\": \"OPEN\",\n      \"id\": 6,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275266,\n      \"toStatus\": \"ASSIGNED\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"STARTED\",\n      \"details\": \"Work started\",\n      \"fromStatus\": \"ASSIGNED\",\n      \"id\": 7,\n      \"performedById\": 4,\n      \"performedByName\": \"Ravi\",\n      \"performedTime\": 1797108275271,\n      \"toStatus\": \"IN_PROGRESS\",\n      \"workOrderId\": 1\n    }\n  ],\n  \"id\": 1,\n  \"location\": \"Marina Tower / Floor 1 / Pantry\",\n  \"priority\": \"CRITICAL\",\n  \"status\": \"IN_PROGRESS\",\n  \"title\": \"Water leak - LEAK-201\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Close with notes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "4"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{workOrderId}}",
+                "close"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Fixed the pipe joint under the sink\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "4"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{workOrderId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{workOrderId}}",
+                    "close"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notes\": \"Fixed the pipe joint under the sink\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": 1,\n  \"assetId\": 3,\n  \"assignedToId\": 4,\n  \"assignedToName\": \"Ravi\",\n  \"closedById\": 4,\n  \"closedByName\": \"Ravi\",\n  \"closedTime\": 1797108275276,\n  \"closingNotes\": \"Fixed the pipe joint under the sink\",\n  \"createdById\": 1,\n  \"createdByName\": \"System\",\n  \"createdTime\": 1797108274758,\n  \"description\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n  \"deviceId\": \"LEAK-201\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created automatically from alarm 1\",\n      \"fromStatus\": null,\n      \"id\": 1,\n      \"performedById\": 1,\n      \"performedByName\": \"System\",\n      \"performedTime\": 1797108274758,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"ASSIGNED\",\n      \"details\": \"Assigned to Ravi (Plumbing)\",\n      \"fromStatus\": \"OPEN\",\n      \"id\": 6,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275266,\n      \"toStatus\": \"ASSIGNED\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"STARTED\",\n      \"details\": \"Work started\",\n      \"fromStatus\": \"ASSIGNED\",\n      \"id\": 7,\n      \"performedById\": 4,\n      \"performedByName\": \"Ravi\",\n      \"performedTime\": 1797108275271,\n      \"toStatus\": \"IN_PROGRESS\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"CLOSED\",\n      \"details\": \"Fixed the pipe joint under the sink\",\n      \"fromStatus\": \"IN_PROGRESS\",\n      \"id\": 8,\n      \"performedById\": 4,\n      \"performedByName\": \"Ravi\",\n      \"performedTime\": 1797108275276,\n      \"toStatus\": \"CLOSED\",\n      \"workOrderId\": 1\n    }\n  ],\n  \"id\": 1,\n  \"location\": \"Marina Tower / Floor 1 / Pantry\",\n  \"priority\": \"CRITICAL\",\n  \"status\": \"CLOSED\",\n  \"title\": \"Water leak - LEAK-201\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get work order (with history)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{workOrderId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{workOrderId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{workOrderId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{workOrderId}}"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"alarmId\": 1,\n  \"assetId\": 3,\n  \"assignedToId\": 4,\n  \"assignedToName\": \"Ravi\",\n  \"closedById\": 4,\n  \"closedByName\": \"Ravi\",\n  \"closedTime\": 1797108275276,\n  \"closingNotes\": \"Fixed the pipe joint under the sink\",\n  \"createdById\": 1,\n  \"createdByName\": \"System\",\n  \"createdTime\": 1797108274758,\n  \"description\": \"Water leak on LEAK-201: leak 1 is equal to 1\",\n  \"deviceId\": \"LEAK-201\",\n  \"history\": [\n    {\n      \"action\": \"CREATED\",\n      \"details\": \"Created automatically from alarm 1\",\n      \"fromStatus\": null,\n      \"id\": 1,\n      \"performedById\": 1,\n      \"performedByName\": \"System\",\n      \"performedTime\": 1797108274758,\n      \"toStatus\": \"OPEN\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"ASSIGNED\",\n      \"details\": \"Assigned to Ravi (Plumbing)\",\n      \"fromStatus\": \"OPEN\",\n      \"id\": 6,\n      \"performedById\": 2,\n      \"performedByName\": \"Facility Admin\",\n      \"performedTime\": 1797108275266,\n      \"toStatus\": \"ASSIGNED\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"STARTED\",\n      \"details\": \"Work started\",\n      \"fromStatus\": \"ASSIGNED\",\n      \"id\": 7,\n      \"performedById\": 4,\n      \"performedByName\": \"Ravi\",\n      \"performedTime\": 1797108275271,\n      \"toStatus\": \"IN_PROGRESS\",\n      \"workOrderId\": 1\n    },\n    {\n      \"action\": \"CLOSED\",\n      \"details\": \"Fixed the pipe joint under the sink\",\n      \"fromStatus\": \"IN_PROGRESS\",\n      \"id\": 8,\n      \"performedById\": 4,\n      \"performedByName\": \"Ravi\",\n      \"performedTime\": 1797108275276,\n      \"toStatus\": \"CLOSED\",\n      \"workOrderId\": 1\n    }\n  ],\n  \"id\": 1,\n  \"location\": \"Marina Tower / Floor 1 / Pantry\",\n  \"priority\": \"CRITICAL\",\n  \"status\": \"CLOSED\",\n  \"title\": \"Water leak - LEAK-201\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "item": [
+        {
+          "name": "List assets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"assetType\": {\n      \"code\": \"TEMPERATURE\",\n      \"deviceIdPrefix\": \"TMP-\",\n      \"id\": 1,\n      \"ingestType\": \"temperature\",\n      \"name\": \"Temperature sensor\"\n    },\n    \"buildingId\": 1,\n    \"deviceId\": \"TMP-101\",\n    \"floorId\": 1,\n    \"id\": 1,\n    \"location\": \"Marina Tower / Floor 1 / Meeting Room A\",\n    \"name\": \"Temperature sensor\",\n    \"roomId\": 1\n  },\n  {\n    \"assetType\": {\n      \"code\": \"TEMPERATURE\",\n      \"deviceIdPrefix\": \"TMP-\",\n      \"id\": 1,\n      \"ingestType\": \"temperature\",\n      \"name\": \"Temperature sensor\"\n    },\n    \"buildingId\": 1,\n    \"deviceId\": \"TMP-102\",\n    \"floorId\": 2,\n    \"id\": 2,\n    \"location\": \"Marina Tower / Floor 2 / Office 201\",\n    \"name\": \"Temperature sensor\",\n    \"roomId\": 3\n  },\n  {\n    \"assetType\": {\n      \"code\": \"LEAK\",\n      \"deviceIdPrefix\": \"LEAK-\",\n      \"id\": 2,\n      \"ingestType\": \"leak\",\n      \"name\": \"Water leak sensor\"\n    },\n    \"buildingId\": 1,\n    \"deviceId\": \"LEAK-201\",\n    \"floorId\": 1,\n    \"id\": 3,\n    \"location\": \"Marina Tower / Floor 1 / Pantry\",\n    \"name\": \"Water leak sensor\",\n    \"roomId\": 2\n  },\n  {\n    \"assetType\": {\n      \"code\": \"FCU\",\n      \"deviceIdPrefix\": \"FCU-\",\n      \"id\": 3,\n      \"ingestType\": \"fcu\",\n      \"name\": \"FCU controller\"\n    },\n    \"buildingId\": 1,\n    \"deviceId\": \"FCU-301\",\n    \"floorId\": 2,\n    \"id\": 4,\n    \"location\": \"Marina Tower / Floor 2 / Office 201\",\n    \"name\": \"FCU controller\",\n    \"roomId\": 3\n  },\n  {\n    \"assetType\": {\n      \"code\": \"FCU\",\n      \"deviceIdPrefix\": \"FCU-\",\n      \"id\": 3,\n      \"ingestType\": \"fcu\",\n      \"name\": \"FCU controller\"\n    },\n    \"buildingId\": 1,\n    \"deviceId\": \"FCU-302\",\n    \"floorId\": 2,\n    \"id\": 5,\n    \"location\": \"Marina Tower / Floor 2 / Server Room\",\n    \"name\": \"FCU controller\",\n    \"roomId\": 4\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"assetType\": {\n    \"code\": \"TEMPERATURE\",\n    \"deviceIdPrefix\": \"TMP-\",\n    \"id\": 1,\n    \"ingestType\": \"temperature\",\n    \"name\": \"Temperature sensor\"\n  },\n  \"buildingId\": 1,\n  \"deviceId\": \"TMP-101\",\n  \"floorId\": 1,\n  \"id\": 1,\n  \"location\": \"Marina Tower / Floor 1 / Meeting Room A\",\n  \"name\": \"Temperature sensor\",\n  \"roomId\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create asset",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"assetId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deviceId\": \"TMP-103\",\n  \"assetTypeId\": 1,\n  \"name\": \"Lobby sensor\",\n  \"floorId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/assets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"deviceId\": \"TMP-103\",\n  \"assetTypeId\": 1,\n  \"name\": \"Lobby sensor\",\n  \"floorId\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"assetType\": {\n    \"code\": \"TEMPERATURE\",\n    \"deviceIdPrefix\": \"TMP-\",\n    \"id\": 1,\n    \"ingestType\": \"temperature\",\n    \"name\": \"Temperature sensor\"\n  },\n  \"buildingId\": 1,\n  \"deviceId\": \"TMP-103\",\n  \"floorId\": 1,\n  \"id\": 6,\n  \"location\": \"Marina Tower / Floor 1\",\n  \"name\": \"Lobby sensor\",\n  \"roomId\": null\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update asset (rename, move to a room)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets/{{assetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "{{assetId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Server room sensor\",\n  \"roomId\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/assets/{{assetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets",
+                    "{{assetId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Server room sensor\",\n  \"roomId\": 4\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"assetType\": {\n    \"code\": \"TEMPERATURE\",\n    \"deviceIdPrefix\": \"TMP-\",\n    \"id\": 1,\n    \"ingestType\": \"temperature\",\n    \"name\": \"Temperature sensor\"\n  },\n  \"buildingId\": 1,\n  \"deviceId\": \"TMP-103\",\n  \"floorId\": 2,\n  \"id\": 6,\n  \"location\": \"Marina Tower / Floor 2 / Server Room\",\n  \"name\": \"Server room sensor\",\n  \"roomId\": 4\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete asset (no readings yet)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets/{{assetId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets",
+                "{{assetId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets/{{assetId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets",
+                    "{{assetId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Asset types",
+      "item": [
+        {
+          "name": "List asset types",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asset-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asset-types"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/asset-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "asset-types"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"code\": \"FCU\",\n    \"deviceIdPrefix\": \"FCU-\",\n    \"id\": 3,\n    \"ingestType\": \"fcu\",\n    \"name\": \"FCU controller\"\n  },\n  {\n    \"code\": \"LEAK\",\n    \"deviceIdPrefix\": \"LEAK-\",\n    \"id\": 2,\n    \"ingestType\": \"leak\",\n    \"name\": \"Water leak sensor\"\n  },\n  {\n    \"code\": \"TEMPERATURE\",\n    \"deviceIdPrefix\": \"TMP-\",\n    \"id\": 1,\n    \"ingestType\": \"temperature\",\n    \"name\": \"Temperature sensor\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get asset type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asset-types/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asset-types",
+                "3"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/asset-types/3",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "asset-types",
+                    "3"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"FCU\",\n  \"deviceIdPrefix\": \"FCU-\",\n  \"id\": 3,\n  \"ingestType\": \"fcu\",\n  \"name\": \"FCU controller\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create asset type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"assetTypeId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/asset-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asset-types"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TEMP_V2\",\n  \"name\": \"Temperature sensor v2\",\n  \"deviceIdPrefix\": \"TV2-\",\n  \"ingestType\": \"temperature\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/asset-types",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "asset-types"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"code\": \"TEMP_V2\",\n  \"name\": \"Temperature sensor v2\",\n  \"deviceIdPrefix\": \"TV2-\",\n  \"ingestType\": \"temperature\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"TEMP_V2\",\n  \"deviceIdPrefix\": \"TV2-\",\n  \"id\": 4,\n  \"ingestType\": \"temperature\",\n  \"name\": \"Temperature sensor v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update asset type (name only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/asset-types/{{assetTypeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asset-types",
+                "{{assetTypeId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Room temperature sensor v2\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/asset-types/{{assetTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "asset-types",
+                    "{{assetTypeId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Room temperature sensor v2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"TEMP_V2\",\n  \"deviceIdPrefix\": \"TV2-\",\n  \"id\": 4,\n  \"ingestType\": \"temperature\",\n  \"name\": \"Room temperature sensor v2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete asset type (unused)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/asset-types/{{assetTypeId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "asset-types",
+                "{{assetTypeId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/asset-types/{{assetTypeId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "asset-types",
+                    "{{assetTypeId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Locations",
+      "item": [
+        {
+          "name": "List buildings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/buildings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "buildings"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 1,\n    \"name\": \"Marina Tower\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/buildings/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/buildings/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "buildings",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 1,\n  \"name\": \"Marina Tower\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"buildingId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buildings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Harbour View\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/buildings",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "buildings"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Harbour View\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 2,\n  \"name\": \"Harbour View\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/buildings/{{buildingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings",
+                "{{buildingId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Harbour View Tower\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/buildings/{{buildingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "buildings",
+                    "{{buildingId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Harbour View Tower\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 2,\n  \"name\": \"Harbour View Tower\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List floors of a building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/floors?buildingId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "floors"
+              ],
+              "query": [
+                {
+                  "key": "buildingId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/floors?buildingId=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "floors"
+                  ],
+                  "query": [
+                    {
+                      "key": "buildingId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"buildingId\": 1,\n    \"id\": 1,\n    \"name\": \"Floor 1\"\n  },\n  {\n    \"buildingId\": 1,\n    \"id\": 2,\n    \"name\": \"Floor 2\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get floor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/floors/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "floors",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/floors/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "floors",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 1,\n  \"id\": 1,\n  \"name\": \"Floor 1\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create floor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"floorId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/floors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "floors"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": {{buildingId}},\n  \"name\": \"Ground\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/floors",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "floors"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"buildingId\": {{buildingId}},\n  \"name\": \"Ground\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 2,\n  \"id\": 3,\n  \"name\": \"Ground\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename floor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/floors/{{floorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "floors",
+                "{{floorId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ground Floor\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/floors/{{floorId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "floors",
+                    "{{floorId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ground Floor\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 2,\n  \"id\": 3,\n  \"name\": \"Ground Floor\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List rooms of a floor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms?floorId=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ],
+              "query": [
+                {
+                  "key": "floorId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms?floorId=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms"
+                  ],
+                  "query": [
+                    {
+                      "key": "floorId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"buildingId\": 1,\n    \"floorId\": 1,\n    \"id\": 1,\n    \"name\": \"Meeting Room A\"\n  },\n  {\n    \"buildingId\": 1,\n    \"floorId\": 1,\n    \"id\": 2,\n    \"name\": \"Pantry\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms",
+                    "1"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 1,\n  \"floorId\": 1,\n  \"id\": 1,\n  \"name\": \"Meeting Room A\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"roomId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floorId\": {{floorId}},\n  \"name\": \"Lobby\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"floorId\": {{floorId}},\n  \"name\": \"Lobby\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 2,\n  \"floorId\": 3,\n  \"id\": 5,\n  \"name\": \"Lobby\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rename room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Main Lobby\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms/{{roomId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms",
+                    "{{roomId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Main Lobby\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"buildingId\": 2,\n  \"floorId\": 3,\n  \"id\": 5,\n  \"name\": \"Main Lobby\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete room",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "{{roomId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms/{{roomId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms",
+                    "{{roomId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Delete floor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/floors/{{floorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "floors",
+                "{{floorId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/floors/{{floorId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "floors",
+                    "{{floorId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "Delete building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/buildings/{{buildingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "buildings",
+                "{{buildingId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/buildings/{{buildingId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "buildings",
+                    "{{buildingId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List users",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": 1,\n    \"name\": \"System\",\n    \"role\": \"SYSTEM\",\n    \"skill\": null\n  },\n  {\n    \"id\": 2,\n    \"name\": \"Facility Admin\",\n    \"role\": \"ADMIN\",\n    \"skill\": null\n  },\n  {\n    \"id\": 3,\n    \"name\": \"Ahmed\",\n    \"role\": \"TECHNICIAN\",\n    \"skill\": \"HVAC\"\n  },\n  {\n    \"id\": 4,\n    \"name\": \"Ravi\",\n    \"role\": \"TECHNICIAN\",\n    \"skill\": \"Plumbing\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "4"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users/4",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "4"
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 4,\n  \"name\": \"Ravi\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Plumbing\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create technician",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"userId\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sara\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Electrical\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sara\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Electrical\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 5,\n  \"name\": \"Sara\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Electrical\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sara K\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"HVAC\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sara K\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"HVAC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": 5,\n  \"name\": \"Sara K\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"HVAC\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "204 No Content",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users/{{userId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "{{userId}}"
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "401 - missing API key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/assets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json;charset=UTF-8"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"UNAUTHORIZED\",\n  \"message\": \"Missing X-API-Key header\",\n  \"path\": \"/assets\",\n  \"status\": 401,\n  \"timestamp\": \"2026-12-12T20:44:35.386869169Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "401 - wrong API key",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 401\", function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "wrong-key"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/assets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assets"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 Unauthorized",
+              "originalRequest": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-API-Key",
+                    "value": "wrong-key"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/assets",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "assets"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json;charset=UTF-8"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"UNAUTHORIZED\",\n  \"message\": \"Invalid API key\",\n  \"path\": \"/assets\",\n  \"status\": 401,\n  \"timestamp\": \"2026-12-12T20:44:35.389826378Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "404 - work order not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "999"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "404 Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "999"
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"RESOURCE_NOT_FOUND\",\n  \"message\": \"Work order 999 not found\",\n  \"path\": \"/work-orders/999\",\n  \"status\": 404,\n  \"timestamp\": \"2026-12-12T20:44:35.391217544Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "409 - close an OPEN work order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "4"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}/close",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{manualWorkOrderId}}",
+                "close"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"done\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "X-User-Id",
+                    "value": "4"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}/close",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{manualWorkOrderId}}",
+                    "close"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"notes\": \"done\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"CONFLICT\",\n  \"message\": \"Cannot close work order 4: it is OPEN, it must be IN_PROGRESS first\",\n  \"path\": \"/work-orders/4/close\",\n  \"status\": 409,\n  \"timestamp\": \"2026-12-12T20:44:35.394559128Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "409 - delete a room that has assets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rooms/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rooms",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/rooms/1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "rooms",
+                    "1"
+                  ]
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"CONFLICT\",\n  \"message\": \"Room 1 still has assets; move or delete them first\",\n  \"path\": \"/rooms/1\",\n  \"status\": 409,\n  \"timestamp\": \"2026-12-12T20:44:35.411902461Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "409 - duplicate user name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ravi\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Plumbing\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 Conflict",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Ravi\",\n  \"role\": \"TECHNICIAN\",\n  \"skill\": \"Plumbing\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"CONFLICT\",\n  \"message\": \"A user named 'Ravi' already exists\",\n  \"path\": \"/users\",\n  \"status\": 409,\n  \"timestamp\": \"2026-12-12T20:44:35.414037711Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "400 - technician without a skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sam\",\n  \"role\": \"TECHNICIAN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sam\",\n  \"role\": \"TECHNICIAN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"message\": \"A technician needs a skill, e.g. HVAC\",\n  \"path\": \"/users\",\n  \"status\": 400,\n  \"timestamp\": \"2026-12-12T20:44:35.415759586Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "400 - missing X-User-Id on a work order action",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "work-orders",
+                "{{manualWorkOrderId}}",
+                "start"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/work-orders/{{manualWorkOrderId}}/start",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "work-orders",
+                    "{{manualWorkOrderId}}",
+                    "start"
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"message\": \"Header X-User-Id is required: which user is doing this?\",\n  \"path\": \"/work-orders/4/start\",\n  \"status\": 400,\n  \"timestamp\": \"2026-12-12T20:44:35.417303044Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "400 - unknown device type",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/ingest/humidity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ingest",
+                "humidity"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"HUM-1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/ingest/humidity",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "ingest",
+                    "humidity"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id\": \"HUM-1\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"errorCode\": \"VALIDATION_ERROR\",\n  \"message\": \"Unknown device type 'humidity'. Supported: [fcu, leak, temperature]\",\n  \"path\": \"/ingest/humidity\",\n  \"status\": 400,\n  \"timestamp\": \"2026-12-12T20:44:35.418343378Z\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

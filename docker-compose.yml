@@ -1,0 +1,54 @@
+# Marina Tower
+#   docker compose up          start MySQL + the app (app at http://localhost:8080)
+#   docker compose up -d db    start only MySQL (when you run the app in IntelliJ)
+#   docker compose down        stop everything (add -v to also delete the database)
+#
+# Passwords and keys come from the .env file next to this file
+# (copy .env.example to .env). Never commit .env.
+
+name: marina-tower
+
+services:
+
+  # ---------- MySQL ----------
+  db:
+    image: mysql:8.4                        # ready-made MySQL box, version pinned
+    environment:
+      MYSQL_DATABASE: marina                # created on first start
+      MYSQL_USER: marina
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      TZ: UTC
+    ports:
+      - "${DB_PORT:-3306}:3306"             # <port on your Mac>:<port in the box>
+    volumes:
+      - db-data:/var/lib/mysql              # data survives restarts
+    healthcheck:                            # "ready" = MySQL answers
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  # ---------- Our app ----------
+  app:
+    image: maven:3.9-eclipse-temurin-17     # ready-made box with Java 17 and Maven
+    working_dir: /app
+    volumes:
+      - ./:/app                             # our project folder, inside the box
+      - maven-cache:/root/.m2               # downloaded libraries kept between runs
+    command: mvn -q -DskipTests spring-boot:run   # start the app
+    ports:
+      - "${APP_PORT:-8080}:8080"            # set APP_PORT in .env if 8080 is busy
+    environment:
+      # Inside Docker the app finds MySQL by its service name "db", not "localhost".
+      DB_URL: jdbc:mysql://db:3306/marina?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_PASSWORD: ${DB_PASSWORD}
+      API_KEY: ${API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy          # start only after MySQL is ready
+
+volumes:
+  db-data:
+  maven-cache:
